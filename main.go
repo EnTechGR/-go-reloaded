@@ -71,7 +71,43 @@ func main() {
 			wordToCap := words[i-1]
 			capWord := strings.Title(wordToCap)
 			resultWords[len(resultWords)-1] = capWord
-		} else {
+		} else if strings.HasPrefix(words[i], "(cap, ") {
+            // Ensure that we have a next word and it ends with ")"
+            if i+1 < len(words) {
+                // Combine the current and next word
+                capArg := words[i] + " " + words[i+1]
+                
+                // Extract the number
+                numStr := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(capArg, "(cap,"), ")"))
+                // Split the number part in case of a comma
+                numParts := strings.Split(numStr, ",")
+                if len(numParts) == 2 {
+                    numStr = strings.TrimSpace(numParts[1])
+                } else {
+                    log.Fatalf("Invalid format for (cap, n): %s", capArg)
+                }
+        
+                n, err := strconv.Atoi(numStr)
+                if err != nil {
+                    log.Fatalf("Failed to parse number from (cap, n): %v", err)
+                }
+        
+                // Make sure we have enough words to capitalize
+                if len(resultWords) < n {
+                    log.Fatalf("Not enough words to capitalize the last %d words.", n)
+                }
+        
+                // Capitalize the last n words
+                for j := 1; j <= n; j++ {
+                    resultWords[len(resultWords)-j] = strings.Title(resultWords[len(resultWords)-j])
+                }
+        
+                // Skip the next word since we've already processed it
+                i++
+            } else {
+                log.Fatalf("Invalid format for (cap, n): %s", words[i])
+            }
+        } else {
 			resultWords = append(resultWords, words[i])
 		}
 	}
