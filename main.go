@@ -87,13 +87,20 @@ func main() {
 	// Remove any space before punctuation except for ellipses
 	finalText = regexp.MustCompile(`\s+([,.!?]+)`).ReplaceAllString(finalText, "$1")
 
-	// New feature: Handle spaces around single quotes
+	// Handle spaces around single quotes
 	singleQuoteRegex := regexp.MustCompile(`\s*'\s*([^']*?)\s*'`)
 	finalText = singleQuoteRegex.ReplaceAllString(finalText, "'$1'")
 
 	// Handle the case where there are multiple words between quotes
 	multipleWordsRegex := regexp.MustCompile(`'([^']+?)'`)
 	finalText = multipleWordsRegex.ReplaceAllString(finalText, "'$1'")
+
+	// New feature: Change "a" to "an" if the next word starts with a vowel or 'h'
+	aToAnRegex := regexp.MustCompile(`\b(a)\s+([aeiouhAEIOUh])`)
+	finalText = aToAnRegex.ReplaceAllString(finalText, "an $2")
+
+	// Adjust spacing before single quotes
+	finalText = regexp.MustCompile(`\s*:\s*'`).ReplaceAllString(finalText, ": '") // Ensuring space before the quote after a colon
 
 	// Write the modified content to the output file
 	err = os.WriteFile(fileOutput, []byte(finalText), 0o666)
