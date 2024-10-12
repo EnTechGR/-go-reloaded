@@ -68,12 +68,27 @@ func main() {
 		return strings.Join(words, " ")
 	})
 
-	cleanupRegex := regexp.MustCompile(`\s+([,\.])`)
-	cleanedText := cleanupRegex.ReplaceAllString(processedText, "$1")
+	// Handle special cases for ellipsis and multiple punctuation
+	specialCasesRegex := regexp.MustCompile(`\s*(\.{3}|[!?]{1,})\s*`)
+	textWithSpecialCases := specialCasesRegex.ReplaceAllStringFunc(processedText, func(match string) string {
+		return strings.TrimSpace(match)
+	})
 
+	// Clean up spacing around punctuation, but avoid adding spaces around ellipses and similar groups
+	cleanupRegex := regexp.MustCompile(`\s*([,.!?:;])\s*`)
+	finalText := cleanupRegex.ReplaceAllStringFunc(textWithSpecialCases, func(match string) string {
+		punct := strings.TrimSpace(match)
+		if punct == "." || punct == "," || punct == "!" || punct == "?" || punct == ":" || punct == ";" {
+			return punct + " "
+		}
+		return match
+	})
+
+	// Remove any space before punctuation except for ellipses
+	finalText = regexp.MustCompile(`\s+([,.!?]+)`).ReplaceAllString(finalText, "$1")
 
 	// Write the modified content to the output file
-	err = os.WriteFile(fileOutput, []byte(cleanedText), 0o666)
+	err = os.WriteFile(fileOutput, []byte(finalText), 0o666)
 	if err != nil {
 		log.Fatal(err)
 	}
