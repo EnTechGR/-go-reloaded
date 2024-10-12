@@ -68,8 +68,12 @@ func main() {
 		return strings.Join(words, " ")
 	})
 
+	cleanupRegex := regexp.MustCompile(`\s+([,\.])`)
+	cleanedText := cleanupRegex.ReplaceAllString(processedText, "$1")
+
+
 	// Write the modified content to the output file
-	err = os.WriteFile(fileOutput, []byte(processedText), 0o666)
+	err = os.WriteFile(fileOutput, []byte(cleanedText), 0o666)
 	if err != nil {
 		log.Fatal(err)
 	}
