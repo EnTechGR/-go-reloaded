@@ -87,6 +87,14 @@ func main() {
 	// Remove any space before punctuation except for ellipses
 	finalText = regexp.MustCompile(`\s+([,.!?]+)`).ReplaceAllString(finalText, "$1")
 
+	// New feature: Handle spaces around single quotes
+	singleQuoteRegex := regexp.MustCompile(`\s*'\s*([^']*?)\s*'`)
+	finalText = singleQuoteRegex.ReplaceAllString(finalText, "'$1'")
+
+	// Handle the case where there are multiple words between quotes
+	multipleWordsRegex := regexp.MustCompile(`'([^']+?)'`)
+	finalText = multipleWordsRegex.ReplaceAllString(finalText, "'$1'")
+
 	// Write the modified content to the output file
 	err = os.WriteFile(fileOutput, []byte(finalText), 0o666)
 	if err != nil {
