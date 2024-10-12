@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -26,61 +27,49 @@ func main() {
 	// Convert the file content to a string
 	text := string(data)
 
-	// Split the content into words by spaces
-	words := strings.Split(text, " ")
+	// Define the regex pattern to find words before markers like (cap, 6), (hex, 3), or (cap) without a number
+	pattern := `\b(\w+(?:\s+\w+)*)\s*\((hex|bin|up|low|cap)(?:,\s*(\d+))?\)`
+	regex := regexp.MustCompile(pattern)
 
-	var resultWords []string
-
-	// Iterate through the words and replace hex/bin with decimal equivalents
-	for i := 0; i < len(words); i++ {
-		if words[i] == "(hex)" {
-			// Get the hexadecimal value from the word before "(hex)"
-			hexValue := words[i-1]
-
-			// Convert the hex value to decimal (handle errors)
-			decimalValue, err := strconv.ParseInt(hexValue, 16, 64)
-			if err != nil {
-				log.Fatalf("Failed to parse hexadecimal value: %v", err)
-			}
-
-			// Replace the hexadecimal value with its decimal equivalent
-			resultWords[len(resultWords)-1] = fmt.Sprintf("%d", decimalValue)
-
-		} else if words[i] == "(bin)" {
-			// Get the binary value from the word before "(bin)"
-			binValue := words[i-1]
-
-			// Convert the binary value to decimal (base 2)
-			decimalValue, err := strconv.ParseInt(binValue, 2, 64)
-			if err != nil {
-				log.Fatalf("Failed to parse binary value '%s': %v", binValue, err)
-			}
-
-			// Replace the binary value with its decimal equivalent
-			resultWords[len(resultWords)-1] = fmt.Sprintf("%d", decimalValue)
-		} else if words[i] == "(up)" {
-			wordToUpper := words[i-1]
-			upperWord := strings.ToUpper(wordToUpper)
-			resultWords[len(resultWords)-1] = upperWord
-
-		} else if words[i] == "(low)" {
-			wordToLower := words[i-1]
-			lowerWord := strings.ToLower(wordToLower)
-			resultWords[len(resultWords)-1] = lowerWord
-		} else if words[i] == "(cap)" {
-			wordToCap := words[i-1]
-			capWord := strings.Title(wordToCap)
-			resultWords[len(resultWords)-1] = capWord
-		} else {
-			resultWords = append(resultWords, words[i])
+	// Process the text and apply transformations
+	processedText := regex.ReplaceAllStringFunc(text, func(match string) string {
+		parts := regex.FindStringSubmatch(match)
+		words := strings.Fields(parts[1])
+		transformation := parts[2]
+		number := 1
+		if parts[3] != "" {
+			number, _ = strconv.Atoi(parts[3])
 		}
-	}
+		if number > len(words) {
+			number = len(words)
+		}
 
-	// Join the modified words back into a single string
-	result := strings.Join(resultWords, " ")
+		for i := len(words) - number; i < len(words); i++ {
+			switch transformation {
+			case "hex":
+				decimalValue, err := strconv.ParseInt(words[i], 16, 64)
+				if err == nil {
+					words[i] = fmt.Sprintf("%d", decimalValue)
+				}
+			case "bin":
+				decimalValue, err := strconv.ParseInt(words[i], 2, 64)
+				if err == nil {
+					words[i] = fmt.Sprintf("%d", decimalValue)
+				}
+			case "up":
+				words[i] = strings.ToUpper(words[i])
+			case "low":
+				words[i] = strings.ToLower(words[i])
+			case "cap":
+				words[i] = strings.Title(strings.ToLower(words[i]))
+			}
+		}
+
+		return strings.Join(words, " ")
+	})
 
 	// Write the modified content to the output file
-	err = os.WriteFile(fileOutput, []byte(result), 0o666)
+	err = os.WriteFile(fileOutput, []byte(processedText), 0o666)
 	if err != nil {
 		log.Fatal(err)
 	}
